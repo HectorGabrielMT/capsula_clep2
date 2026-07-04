@@ -1,0 +1,130 @@
+{% load static %}
+{% load tz %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Clep{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static 'img/icono.png' %}">
+    <link rel="stylesheet" href="{% static 'css/estiloGlobal.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* ── HEADER ── */
+
+        /* En móvil: barra centrada con logo */
+        .header-mobile-center {
+            display: none;
+        }
+
+        @media (max-width: 639px) {
+            .header-desktop-layout {
+                display: none !important;
+            }
+            .header-mobile-center {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                padding: 10px 0;
+            }
+        }
+    </style>
+
+    {% block estilos_extra %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}bg-gray-50 h-screen overflow-hidden{% endblock %}">
+
+    {% include 'base/mensajes.html' %}
+
+    <div class="h-screen flex flex-col">
+
+        <!-- ══════════════════════════════════════════════════════════════
+             HEADER
+        ══════════════════════════════════════════════════════════════ -->
+        <div class="p-3 border-b border-indigo-50 bg-white shrink-0">
+
+            <!-- Layout móvil: solo logo centrado -->
+            <div class="header-mobile-center">
+                {% if user.is_superuser %}
+                    <a href="{% url 'panel_principal' %}" class="flex items-center gap-2 group">
+                {% else %}
+                    <a href="javascript:void(0);" onclick="window.location.reload();"
+                       class="flex items-center gap-2 group cursor-pointer">
+                {% endif %}
+                    <img src="{% static 'img/logo.png' %}" alt="Logo"
+                         class="w-9 h-9 object-contain transition-transform group-hover:scale-110">
+                    <h1 class="text-3xl font-medium text-blue-900 tracking-normal">Clep</h1>
+                </a>
+            </div>
+
+            <!-- Layout desktop/tablet: flecha + logo + breadcrumb -->
+            <div class="header-desktop-layout flex items-center gap-3 md:gap-6">
+
+                <!-- Botón atrás -->
+                <a href="{% block url_atras %}javascript:void(0);{% endblock %}"
+                   class="text-slate-400 hover:text-indigo-600 transition-colors shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                </a>
+
+                <!-- Logo -->
+                {% if user.is_superuser %}
+                    <a href="{% url 'panel_principal' %}"
+                       class="flex items-center gap-2 group border-r border-slate-100 pr-3 md:pr-6 shrink-0">
+                {% else %}
+                    <a href="javascript:void(0);" onclick="window.location.reload();"
+                       class="flex items-center gap-2 group border-r border-slate-100 pr-3 md:pr-6 shrink-0 cursor-pointer">
+                {% endif %}
+                        <div class="flex items-center gap-3">
+                            <div class="flex-shrink-0">
+                                <img src="{% static 'img/logo.png' %}" 
+                                    alt="Logo clep" 
+                                    class="w-32 h-10 object-contain drop-shadow-sm transition-transform duration-300 hover:scale-110">
+                            </div>
+                        </div>
+                </a>
+
+                <!-- Título + breadcrumb -->
+                <div class="flex items-baseline gap-3">
+                    <h1 class="text-lg font-bold text-slate-800 tracking-tight leading-none">
+                        {% block titulo_pagina %}{% endblock %}
+                    </h1>
+                    <nav class="hidden md:flex items-center text-xs font-medium">
+                        <span class="mx-1.5 text-slate-300">|</span>
+                        <div class="flex items-center gap-1.5">
+                            {% block breadcrumb %}{% endblock %}
+                        </div>
+                    </nav>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             CONTENIDO PRINCIPAL
+        ══════════════════════════════════════════════════════════════ -->
+        {% block contenido %}{% endblock %}
+
+    </div><!-- /h-screen -->
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BOTONES FLOTANTES (correo + whatsapp)
+    ══════════════════════════════════════════════════════════════ -->
+    {% block botones_flotantes %}{% endblock %}
+
+    {% block scripts_extra %}{% endblock %}
+
+</body>
+</html>

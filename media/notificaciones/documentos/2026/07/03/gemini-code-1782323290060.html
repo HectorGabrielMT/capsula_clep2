@@ -1,0 +1,206 @@
+<div class="fixed bottom-6 right-6 z-[9990]">
+    <button type="button"
+            onclick="GestorWhatsApp.abrir()"
+            id="btn-whatsapp-flotante"
+            class="w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#20bd5a] active:scale-95
+                   text-white shadow-lg flex items-center justify-center transition-all"
+            title="Nuevo mensaje de WhatsApp">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+        </svg>
+    </button>
+</div>
+
+<div id="ventana-whatsapp" 
+     class="fixed z-[9999] bg-white shadow-2xl flex flex-col transition-all duration-300 ease-in-out translate-y-full opacity-0 hidden
+            w-full h-full inset-0 md:w-[450px] md:h-[550px] md:inset-auto md:bottom-0 md:right-24 
+            md:rounded-t-xl border border-gray-300 font-sans">
+    
+    <div class="bg-[#202124] text-white flex justify-between items-center px-4 py-3 shrink-0 md:rounded-t-xl border-b-[3px] border-[#25D366]">
+        <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+            </svg>
+            <span class="text-sm font-medium tracking-wide">Mensaje de WhatsApp</span>
+        </div>
+        <div class="flex items-center gap-1">
+            <button type="button" onclick="GestorWhatsApp.alternarMaximizar()" class="hover:bg-white/10 p-1.5 rounded text-gray-300 transition-colors">
+                <svg id="icono-max-wa" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                <svg id="icono-rest-wa" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+            </button>
+            <button type="button" onclick="GestorWhatsApp.cerrar()" class="hover:bg-white/10 p-1.5 rounded text-gray-300 transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <form id="formulario-whatsapp"
+          onsubmit="GestorWhatsApp.simularEnvio(event)"
+          class="flex flex-col flex-1 overflow-hidden bg-[#EFEAE2]">
+        
+        <div class="flex flex-col shrink-0 px-4 pt-2 bg-white pb-2 shadow-sm z-10">
+            <div class="flex border-b border-gray-200 py-2 items-center">
+                <span class="text-gray-500 text-sm font-medium w-16">Para</span>
+                <input type="text" id="wa-numero" name="numero" placeholder="+51 999 999 999" class="flex-1 outline-none text-sm text-gray-800 py-1 bg-transparent font-medium" required>
+            </div>
+            <div class="flex border-b border-gray-200 py-2 items-center">
+                <span class="text-gray-500 text-sm font-medium w-16">Plantilla</span>
+                <select id="wa-plantilla" class="flex-1 outline-none text-sm text-gray-800 py-1 bg-transparent cursor-pointer">
+                    <option value="">-- Mensaje personalizado --</option>
+                    <option value="recordatorio">Recordatorio de pago</option>
+                    <option value="aviso">Aviso de inspección</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 flex flex-col justify-end">
+            <textarea id="wa-cuerpo" name="mensaje" class="w-full h-full resize-none outline-none text-sm text-gray-800 leading-relaxed bg-white rounded-lg p-3 shadow-sm border border-gray-200" placeholder="Escribe un mensaje..."></textarea>
+        </div>
+
+        <div id="area-adjuntos-wa" class="px-4 py-2 flex flex-wrap gap-2 overflow-y-auto max-h-32 shrink-0 bg-[#EFEAE2] empty:hidden"></div>
+
+        <div class="p-3 flex items-center justify-between shrink-0 bg-white border-t border-gray-200">
+            <div class="flex items-center gap-4 w-full">
+                <button id="btn-enviar-wa" type="submit"
+                        class="bg-[#00a884] hover:bg-[#029071] text-white px-6 py-2 rounded-full text-sm font-bold transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2">
+                    <span>Enviar</span>
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+
+                <input type="file" id="input-archivo-wa" name="adjuntos_wa" class="hidden" multiple onchange="GestorWhatsApp.manejarArchivos(this.files)">
+                
+                <button type="button" onclick="document.getElementById('input-archivo-wa').click()" class="p-2 hover:bg-gray-100 rounded-full text-gray-600 transition-colors ml-auto" title="Adjuntar documento">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+/**
+ * Objeto central para la gestión visual del modal de WhatsApp.
+ */
+const GestorWhatsApp = {
+    estaMaximizado: false,
+    archivos: [],
+    // Nota: El ancho es ligeramente más delgado que el de correo para asemejarse más a un panel lateral de chat
+    clasesNormales: ['md:w-[450px]', 'md:h-[550px]', 'md:bottom-0', 'md:right-24', 'md:rounded-t-xl'],
+    clasesCompletas: ['md:inset-10', 'md:rounded-xl', 'md:w-auto', 'md:h-auto'],
+
+    abrir: function() {
+        const ventana = document.getElementById('ventana-whatsapp');
+        
+        // Reiniciar estado
+        this.estaMaximizado = false;
+        ventana.classList.add(...this.clasesNormales);
+        ventana.classList.remove(...this.clasesCompletas);
+        
+        document.getElementById('icono-max-wa').classList.remove('hidden');
+        document.getElementById('icono-rest-wa').classList.add('hidden');
+
+        // Animación de despliegue
+        ventana.classList.remove('hidden');
+        setTimeout(() => {
+            ventana.classList.remove('translate-y-full', 'opacity-0');
+            ventana.classList.add('translate-y-0', 'opacity-100');
+        }, 10);
+        
+        // Foco automático en el número
+        setTimeout(() => document.getElementById('wa-numero').focus(), 350);
+    },
+
+    cerrar: function() {
+        const ventana = document.getElementById('ventana-whatsapp');
+        
+        // Animación de cierre
+        ventana.classList.remove('translate-y-0', 'opacity-100');
+        ventana.classList.add('translate-y-full', 'opacity-0');
+        
+        setTimeout(() => {
+            ventana.classList.add('hidden');
+            document.getElementById('formulario-whatsapp').reset();
+            document.getElementById('area-adjuntos-wa').innerHTML = '';
+            this.archivos = [];
+        }, 300);
+    },
+
+    alternarMaximizar: function() {
+        this.estaMaximizado = !this.estaMaximizado;
+        const ventana = document.getElementById('ventana-whatsapp');
+        const iconoMax = document.getElementById('icono-max-wa');
+        const iconoRest = document.getElementById('icono-rest-wa');
+
+        if (this.estaMaximizado) {
+            ventana.classList.remove(...this.clasesNormales);
+            ventana.classList.add(...this.clasesCompletas);
+            iconoMax.classList.add('hidden');
+            iconoRest.classList.remove('hidden');
+        } else {
+            ventana.classList.add(...this.clasesNormales);
+            ventana.classList.remove(...this.clasesCompletas);
+            iconoMax.classList.remove('hidden');
+            iconoRest.classList.add('hidden');
+        }
+    },
+
+    manejarArchivos: function(archivosNuevos) {
+        const area = document.getElementById('area-adjuntos-wa');
+        
+        Array.from(archivosNuevos).forEach(archivo => {
+            this.archivos.push(archivo);
+            
+            const pildora = document.createElement('div');
+            // Estilo píldora adaptado (fondo blanco para resaltar sobre el fondo gris de WhatsApp)
+            pildora.className = "flex items-center gap-2 bg-white border border-gray-200 rounded-full px-3 py-1.5 max-w-[220px] transition-colors shadow-sm";
+
+            const urlArchivo = URL.createObjectURL(archivo);
+
+            pildora.innerHTML = `
+                <svg class="w-3.5 h-3.5 text-[#00a884] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <a href="${urlArchivo}" target="_blank" class="text-xs text-gray-700 font-medium truncate flex-1 hover:text-[#00a884] transition-colors">${archivo.name}</a>
+                <button type="button" class="text-gray-400 hover:text-red-500 shrink-0 transition-colors focus:outline-none">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            `;
+
+            pildora.querySelector('button').onclick = () => {
+                this.archivos = this.archivos.filter(a => a.name !== archivo.name);
+                URL.revokeObjectURL(urlArchivo);
+                pildora.remove();
+            };
+
+            area.appendChild(pildora);
+        });
+
+        document.getElementById('input-archivo-wa').value = '';
+    },
+
+    simularEnvio: function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-enviar-wa');
+        const textoOriginal = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = `
+            <span>Enviando...</span>
+            <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        `;
+
+        // Simular tiempo de petición
+        setTimeout(() => {
+            btn.innerHTML = `<span>Enviado</span> <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+            
+            setTimeout(() => {
+                this.cerrar();
+                setTimeout(() => {
+                    btn.innerHTML = textoOriginal;
+                    btn.disabled = false;
+                }, 300);
+            }, 1500);
+        }, 1500);
+    }
+};
+</script>

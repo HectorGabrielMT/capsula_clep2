@@ -1,0 +1,1205 @@
+{% extends 'plantilla.html' %}
+{% load static %}
+{% load tz %}
+
+{% block titulo %}Clep - Notificaciones{% endblock %}
+
+{% block url_atras %}{% url 'gestion_ccpp' ccpp.id_ccpp %}{% endblock %}
+
+{% block titulo_pagina %}Notificaciones{% endblock %}
+
+{% block breadcrumb %}
+    {% if user.is_superuser %}
+        <a href="{% url 'panel_principal' %}"
+           class="text-slate-400 hover:text-indigo-600 transition-colors">Inicio</a>
+        <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+        </svg>
+    {% endif %}
+    <a href="{% url 'gestion_ccpp' ccpp.id_ccpp %}"
+       class="text-slate-400 hover:text-indigo-600 transition-colors">Cronograma</a>
+    <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+    </svg>
+    <button onclick="location.reload()"
+            class="text-indigo-500 font-semibold hover:text-indigo-700 transition-colors duration-200">
+        Notificación
+    </button>
+{% endblock %}
+
+
+{% block estilos_extra %}
+<style>
+    .inspeccion-row:hover {
+        background-color: #f3f4f6;
+    }
+
+    /* ── TAB NAVIGATION (mobile + standard tablets ≤ 1024px) ── */
+    #tab-lista,
+    #tab-detalle {
+        display: none;
+    }
+
+    @media (max-width: 1024px) {
+        #panel-lista {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        #panel-detalle {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        #panel-detalle.active {
+            display: flex;
+        }
+
+        #panel-lista.hidden-mobile {
+            display: none;
+        }
+
+        #tab-lista,
+        #tab-detalle {
+            display: flex;
+        }
+
+        .mobile-tabs {
+            display: flex;
+        }
+
+        .desktop-columns {
+            flex-direction: column;
+        }
+
+        .col-capitulo-tablet { display: table-cell !important; }
+    }
+
+    /* Desktop: side-by-side (> 1024px) */
+    @media (min-width: 1025px) {
+        #panel-lista,
+        #panel-detalle {
+            display: flex !important;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .mobile-tabs {
+            display: none !important;
+        }
+
+        .desktop-columns {
+            flex-direction: row;
+        }
+    }
+
+    .action-header {
+        min-height: 44px;
+    }
+
+    .unit-name {
+        max-width: 200px;
+    }
+
+    @media (max-width: 480px) {
+        .unit-name { max-width: 120px; }
+        .meta-obs,
+        .meta-nota { display: none !important; }
+    }
+
+    /* ── BOTONES SECUNDARIOS (mismo diseño: borrar respuesta, subir
+       documento, ver ficha, eliminar notificación) ── */
+    .btn-secundario {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #94a3b8; /* slate-400 */
+        cursor: pointer;
+        transition: color 0.2s ease;
+        background: none;
+        border: none;
+        padding: 0;
+    }
+
+    .btn-secundario:hover {
+        color: #475569; /* slate-600 */
+    }
+</style>
+{% endblock %}
+
+
+{% block contenido %}
+
+    <!-- MOBILE / TABLET TABS  (hidden on > 1024px) -->
+    <div class="mobile-tabs shrink-0 border-b border-slate-200 bg-white">
+        <button id="tab-lista"
+                onclick="showPanel('lista')"
+                class="flex-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-600 border-b-2 border-indigo-500 transition-colors">
+            <i class="fas fa-list mr-1.5"></i> Unidades
+        </button>
+        <button id="tab-detalle"
+                onclick="showPanel('detalle')"
+                class="flex-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-400 border-b-2 border-transparent transition-colors">
+            <i class="fas fa-file-alt mr-1.5"></i> Detalle
+        </button>
+    </div>
+
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex desktop-columns overflow-hidden">
+
+
+        <!-- ── COLUMNA IZQUIERDA: LISTA ── -->
+        <div id="panel-lista"
+             class="flex-[1] h-full flex-col bg-white relative z-10 border-r border-slate-200 shadow-[4px_0_8px_-6px_rgba(0,0,0,0.18)]">
+
+            <!-- Header filtros -->
+            <div class="sticky top-0 z-20 border-b border-slate-200 px-4 py-3 bg-gray-900 shrink-0">
+                <div class="flex items-center justify-between gap-4 flex-wrap">
+
+                    <!-- Identificador CCPP + título -->
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">
+                                CCPP{{ ccpp.id_ccpp|stringformat:'03d' }}
+                            </span>
+                            <span class="text-slate-600 text-[10px]">·</span>
+                            <span class="text-[11px] font-semibold text-white truncate max-w-[140px]"
+                                  title="{{ ccpp.nombre }}">
+                                {{ ccpp.nombre|default:'Sin nombre'|truncatechars:22 }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <h2 class="text-[12px] font-semibold text-slate-300 uppercase tracking-wide">
+                                Notificaciones
+                            </h2>
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-700 text-[9px] font-bold text-slate-300">
+                                {{ inspecciones|length }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Filtros año / mes -->
+                    <form method="GET" id="formFiltros" class="flex items-center gap-3 flex-wrap justify-end">
+                        <div class="flex items-center gap-2">
+                            <label for="anio" class="text-[10px] font-semibold text-slate-300 uppercase">Año</label>
+                            <select name="anio" id="anio"
+                                    class="w-24 px-2 py-1 text-[11px] border border-slate-300 rounded
+                                           focus:ring-1 focus:ring-slate-400 focus:border-slate-400 bg-white outline-none">
+                                {% for anio in anios_disponibles %}
+                                    <option value="{{ anio.valor }}"
+                                            {% if anio.valor|stringformat:"s" == anio_seleccionado %}selected{% endif %}>
+                                        {{ anio.etiqueta }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="mes" class="text-[10px] font-semibold text-slate-300 uppercase">Mes</label>
+                            <select name="mes" id="mes"
+                                    class="w-28 px-2 py-1 text-[11px] border border-slate-300 rounded
+                                           focus:ring-1 focus:ring-slate-400 focus:border-slate-400 bg-white outline-none">
+                                {% for mes in meses %}
+                                    <option value="{{ mes }}" {% if mes == mes_seleccionado %}selected{% endif %}>
+                                        {{ mes|title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+
+            <!-- Tabla -->
+            {% if inspecciones %}
+            <div class="flex-1 overflow-auto">
+                <table class="w-full text-left align-middle text-[10.5px] border-separate border-spacing-0">
+                    <thead class="bg-gradient-to-b from-slate-100 to-slate-50 shadow-[inset_0_-1px_0_rgba(0,0,0,0.06)]">
+                        <tr>
+                            <th class="sticky top-0 z-30 bg-gradient-to-b from-slate-100 to-slate-50
+                                       w-10 px-2 py-2 text-[10px] font-semibold uppercase text-slate-600 border-b border-slate-200">
+                                <div class="flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                                    </svg>
+                                </div>
+                            </th>
+                            <th class="sticky top-0 z-30 bg-gradient-to-b from-slate-100 to-slate-50
+                                       p-0 text-[10px] font-semibold uppercase tracking-wide text-slate-600 border-b border-slate-200">
+                                <button type="button"
+                                        class="sort-btn w-full h-full px-4 py-2 flex uppercase items-center justify-between hover:bg-slate-200/60 transition-colors focus:outline-none"
+                                        data-col="1">
+                                    <span>Unidad</span>
+                                    <i class="fas fa-sort text-slate-400"></i>
+                                </button>
+                            </th>
+                            <th class="sticky top-0 z-30 bg-gradient-to-b from-slate-100 to-slate-50
+                                       p-0 text-[10px] font-semibold uppercase tracking-wide text-slate-600 border-b border-slate-200
+                                       hidden sm:table-cell col-capitulo-tablet">
+                                <button type="button"
+                                        class="sort-btn w-full h-full px-4 py-2 uppercase flex items-center justify-between hover:bg-slate-200/60 transition-colors focus:outline-none"
+                                        data-col="2">
+                                    <span>Capítulo</span>
+                                    <i class="fas fa-sort text-slate-400"></i>
+                                </button>
+                            </th>
+                            <th class="sticky top-0 z-30 bg-gradient-to-b from-slate-100 to-slate-50
+                                       p-0 w-24 text-[10px] font-semibold uppercase tracking-wide text-slate-600 border-b border-slate-200
+                                       hidden md:table-cell">
+                                <button type="button"
+                                        class="sort-btn w-full h-full px-4 py-2 uppercase flex items-center justify-between hover:bg-slate-200/60 transition-colors focus:outline-none"
+                                        data-col="3">
+                                    <span>DOC</span>
+                                    <i class="fas fa-sort text-slate-400"></i>
+                                </button>
+                            </th>
+                            <th class="sticky top-0 z-30 bg-gradient-to-b from-slate-100 to-slate-50
+                                       w-10 px-2 py-2 text-[10px] font-semibold uppercase text-slate-600 border-b border-slate-200">
+                                <div class="flex items-center justify-center">
+                                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                         viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                                    </svg>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for insp in inspecciones %}
+                            <tr class="inspeccion-row cursor-pointer
+                                       {% if inspeccion_seleccionada == insp.key %}
+                                           bg-blue-100 border-l-4 border-blue-600 font-semibold
+                                       {% endif %}
+                                       hover:bg-indigo-100/100"
+                                data-key="{{ insp.key }}">
+
+                                <td class="p-2 border-b border-gray-200 text-slate-800 text-center">
+                                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-md font-bold text-xs"
+                                          style="color: {{ insp.color_inspeccion }};">
+                                        {{ insp.codigo_inspeccion }}
+                                    </span>
+                                </td>
+                                <td class="p-2 border-b border-gray-200 text-slate-900 max-w-xs">
+                                    {{ insp.unidad }}
+                                </td>
+                                <td class="p-2 border-b border-gray-200 text-slate-800 max-w-xs hidden sm:table-cell col-capitulo-tablet">
+                                    {{ insp.capitulo }}
+                                </td>
+                                <td class="p-2 border-b border-gray-200 text-slate-800 max-w-xs font-mono hidden md:table-cell">
+                                    {% with d=insp.doc|stringformat:"s" %}
+                                        {{ d|slice:":2" }} {{ d|slice:"2:4" }} {{ d|slice:"4:" }}
+                                    {% endwith %}
+                                </td>
+                                <td class="text-center border-b border-gray-200 py-4">
+                                    <div class="relative flex justify-center items-center group">
+                                        {% if insp.notificacion_respuesta %}
+                                            <span class="h-2.5 w-2.5 rounded-full bg-fuchsia-400 inline-block cursor-pointer"></span>
+                                            <div class="absolute right-full mr-2 hidden group-hover:flex items-center z-50">
+                                                <span class="relative z-10 p-2 text-xs leading-none text-white whitespace-nowrap bg-gray-800 shadow-lg rounded-md">Con respuesta</span>
+                                                <div class="w-3 h-3 -ml-2 rotate-45 bg-gray-800"></div>
+                                            </div>
+                                        {% elif insp.notificacion_para %}
+                                            <span class="h-2.5 w-2.5 rounded-full bg-green-500 inline-block cursor-pointer"></span>
+                                            <div class="absolute right-full mr-2 hidden group-hover:flex items-center z-50">
+                                                <span class="relative z-10 p-2 text-xs leading-none text-white whitespace-nowrap bg-gray-800 shadow-lg rounded-md">Notificado</span>
+                                                <div class="w-3 h-3 -ml-2 rotate-45 bg-gray-800"></div>
+                                            </div>
+                                        {% elif insp.notificada %}
+                                            <span class="h-2.5 w-2.5 rounded-full bg-orange-500 inline-block cursor-pointer"></span>
+                                            <div class="absolute right-full mr-2 hidden group-hover:flex items-center z-50">
+                                                <span class="relative z-10 p-2 text-xs leading-none text-white whitespace-nowrap bg-gray-800 shadow-lg rounded-md">En espera</span>
+                                                <div class="w-3 h-3 -ml-2 rotate-45 bg-gray-800"></div>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+        </div><!-- /panel-lista -->
+
+
+        <!-- ── COLUMNA DERECHA: DETALLE ── -->
+        <div id="panel-detalle"
+             class="flex-[1.5] h-full flex-col overflow-hidden bg-slate-50">
+
+            {% if detalle_inspeccion %}
+                <div class="bg-transparent h-full flex flex-col overflow-hidden">
+
+                    <div class="flex-1 overflow-y-auto">
+
+                        {% if notificacion %}
+
+                            <!-- STICKY SUB-HEADER -->
+                            <div class="action-header sticky top-0 z-20 bg-white border-b border-slate-200 px-3 md:px-5 py-2 flex items-center justify-between gap-2 flex-wrap">
+
+                                <!-- Left: inspection badge + unit name -->
+                                <div class="flex items-center gap-2 min-w-0 shrink">
+                                    <span class="shrink-0 inline-block px-2 py-0.5 rounded text-white text-[10px] font-bold"
+                                          style="background-color: {{ detalle_inspeccion.color_inspeccion }};">
+                                        {{ detalle_inspeccion.codigo_inspeccion }}
+                                    </span>
+                                    <span class="unit-name text-[11px] font-semibold text-slate-700">
+                                        {{ notificacion.id_unidad.unidad }}
+                                    </span>
+                                </div>
+
+                                <!-- Right: meta info + action buttons -->
+                                <div class="flex items-center gap-2 flex-wrap justify-end shrink-0">
+
+                                    {% if detalle_inspeccion.observacion_unidad %}
+                                        <div class="meta-obs flex flex-col items-end leading-tight">
+                                            <span class="text-[8px] text-slate-400 uppercase font-bold tracking-tighter leading-none">Observación</span>
+                                            <span class="text-[10px] text-slate-600 font-medium">{{ detalle_inspeccion.observacion_unidad }}</span>
+                                        </div>
+                                    {% endif %}
+
+                                    {% if detalle_inspeccion.nota_cronograma %}
+                                        <div class="meta-nota flex flex-col items-end leading-tight border-l border-slate-200 pl-2">
+                                            <span class="text-[8px] text-slate-400 uppercase font-bold tracking-tighter leading-none">Nota</span>
+                                            <span class="text-[10px] text-slate-500 italic">{{ detalle_inspeccion.nota_cronograma }}</span>
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="h-6 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
+
+                                    <!-- Guardar (píldora) -->
+                                    <button type="submit" form="form-respuesta"
+                                            class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-[10px] font-bold uppercase tracking-wider py-1.5 px-4 rounded-full shadow-sm transition-all shrink-0">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        Guardar
+                                    </button>
+
+                                    {% if user.is_superuser %}
+                                        <!-- Eliminar notificación -->
+                                        <button type="button"
+                                                onclick="confirmarEliminacionNotificacion({{ notificacion.id_notificacion }})"
+                                                class="btn-secundario shrink-0">
+                                            Eliminar
+                                        </button>
+                                    {% endif %}
+
+                                </div>
+                            </div>
+                            <!-- /action-header -->
+
+
+                            <!-- Form respuesta -->
+                            <form method="POST"
+                                  action="{% url 'actualizar_respuesta' ccpp.id_ccpp notificacion.id_notificacion %}"
+                                  id="form-respuesta"
+                                  enctype="multipart/form-data"
+                                  class="px-4 md:px-6 pb-4">
+
+                                {% csrf_token %}
+                                <input type="hidden" name="anio" value="{{ anio_seleccionado }}">
+                                <input type="hidden" name="mes" value="{{ mes_seleccionado }}">
+                                <input type="hidden" name="key" value="{{ inspeccion_seleccionada }}">
+                                <input type="hidden" name="notificacion_id" value="{{ notificacion.id_notificacion }}">
+
+
+                                <!-- SECCIÓN ENVÍO PROGRAMADO (solo superuser) -->
+                                {% if user.is_superuser %}
+                                {% with zona_horaria=zona_horaria_envio %}
+                                <div class="bg-white shadow-sm border border-slate-200 rounded-xl px-4 py-3 mb-4 relative mt-2">
+
+                                    <div class="flex items-center gap-3 flex-wrap">
+
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="flex items-center justify-center w-6 h-6 rounded-full
+                                                         bg-indigo-700 text-white text-[10px] font-bold shrink-0">
+                                                ⏰
+                                            </span>
+                                            <label for="fecha_envio_programado"
+                                                   class="text-[11px] font-semibold text-slate-700 uppercase tracking-wide whitespace-nowrap">
+                                                Envío Automático
+                                            </label>
+                                        </div>
+
+                                        <input type="datetime-local"
+                                               id="fecha_envio_programado"
+                                               name="fecha_envio_programado"
+                                               value="{% if notificacion.fecha_envio_programado and not notificacion.envio_ejecutado %}{% timezone zona_horaria %}{{ notificacion.fecha_envio_programado|date:'Y-m-d\TH:i' }}{% endtimezone %}{% endif %}"
+                                               title="Fecha y hora de envío (hora España). Debes seleccionar al menos un correo en “Para”. Deja vacío para no programar."
+                                               class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-700
+                                                      focus:ring-1 focus:ring-slate-400 focus:border-slate-400
+                                                      outline-none bg-white"
+                                               style="-webkit-appearance: none; appearance: none;">
+
+                                        <input type="hidden" id="tz_offset" name="tz_offset" value="0">
+                                        <script>
+                                            document.getElementById('tz_offset').value =
+                                                new Date().getTimezoneOffset();
+                                        </script>
+
+                                        {% if notificacion.fecha_envio_programado and not notificacion.envio_ejecutado %}
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px]
+                                                         font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                                                Programado
+                                                {% timezone zona_horaria %}
+                                                    {{ notificacion.fecha_envio_programado|date:"d/m/Y H:i" }}
+                                                {% endtimezone %}
+                                            </span>
+                                            <button type="submit"
+                                                    name="cancelar_envio_programado"
+                                                    value="1"
+                                                    form="form-respuesta"
+                                                    class="btn-secundario">
+                                                Cancelar
+                                            </button>
+                                        {% elif notificacion.envio_ejecutado %}
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px]
+                                                         font-semibold bg-green-50 text-green-700 border border-green-200 whitespace-nowrap">
+                                                Correo enviado automáticamente
+                                            </span>
+                                        {% endif %}
+
+                                        <span class="text-[9px] text-slate-400 italic ml-auto hidden lg:inline whitespace-nowrap">
+                                            Requiere al menos un correo en "Para"
+                                        </span>
+                                    </div>
+
+                                </div>
+                                {% endwith %}
+                                {% endif %}
+
+
+                                <!-- SECCIÓN 1: CORREOS (solo superuser) -->
+                                {% if user.is_superuser %}
+                                    <div class="bg-white shadow-sm border border-slate-200 rounded-xl p-4 md:p-6 mb-4 relative mt-3">
+
+                                        <div class="flex items-center justify-between mb-6">
+                                            <div class="flex items-center gap-3">
+                                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-700 text-white text-[10px] font-bold">
+                                                    1
+                                                </span>
+                                                <h3 class="text-[13px] font-semibold text-slate-800 uppercase tracking-wide">
+                                                    Notificación
+                                                </h3>
+                                            </div>
+                                            {% if notificacion %}
+                                                <div class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-semibold bg-green-50 text-green-700 border border-green-200">
+                                                    Notificado {{ notificacion.fecha|date:"d/m/Y" }}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="space-y-6">
+
+                                            <div>
+                                                <label for="asunto"
+                                                       class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Notificar A
+                                                </label>
+                                                <input type="text" name="asunto" id="asunto"
+                                                       class="w-full px-3 py-2 border border-slate-300 focus:ring-1 focus:ring-slate-400 focus:border-slate-400 rounded text-xs text-slate-700 transition-all outline-none bg-white"
+                                                       value="{{ detalle_inspeccion.notificacionA_inspeccion|default:"—" }}">
+                                            </div>
+
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+
+                                                <div class="min-w-0">
+                                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">Para</label>
+                                                    <div class="space-y-1">
+                                                        {% for correo in correos_para %}
+                                                            <label class="flex items-start group cursor-pointer py-1.5">
+                                                                <input type="checkbox" name="para" value="{{ correo }}"
+                                                                       id="para_{{ forloop.counter }}"
+                                                                       {% if correo in notificacion.para %}checked{% endif %}
+                                                                       class="mt-0.5 w-3.5 h-3.5 text-slate-700 border-slate-300 rounded focus:ring-slate-500 transition-colors shrink-0">
+                                                                <span class="ml-2.5 text-xs text-slate-600 break-all leading-tight">
+                                                                    {{ correo }}
+                                                                </span>
+                                                            </label>
+                                                        {% empty %}
+                                                            <p class="text-xs text-slate-400 italic py-1">No hay correos disponibles</p>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+
+                                                <div class="min-w-0">
+                                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">CC (Copia)</label>
+                                                    <div class="space-y-1">
+                                                        {% for correo in correos_cc %}
+                                                            <label class="flex items-start group cursor-pointer py-1.5">
+                                                                <input type="checkbox" name="cc" value="{{ correo }}"
+                                                                       id="cc_{{ forloop.counter }}"
+                                                                       {% if correo in notificacion.cc %}checked{% endif %}
+                                                                       class="mt-0.5 w-3.5 h-3.5 text-slate-700 border-slate-300 rounded focus:ring-slate-500 transition-colors shrink-0">
+                                                                <span class="ml-2.5 text-xs text-slate-600 break-all leading-tight">
+                                                                    {{ correo }}
+                                                                </span>
+                                                            </label>
+                                                        {% empty %}
+                                                            <p class="text-xs text-slate-400 italic py-1">No hay correos disponibles</p>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+
+                                                <div class="min-w-0">
+                                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">CCO (Oculta)</label>
+                                                    <div class="space-y-1">
+                                                        {% for correo in correos_cco %}
+                                                            <label class="flex items-start group cursor-pointer py-1.5">
+                                                                <input type="checkbox" name="cco" value="{{ correo }}"
+                                                                       id="cco_{{ forloop.counter }}"
+                                                                       {% if correo in notificacion.cco %}checked{% endif %}
+                                                                       class="mt-0.5 w-3.5 h-3.5 text-slate-700 border-slate-300 rounded focus:ring-slate-500 transition-colors shrink-0">
+                                                                <span class="ml-2.5 text-xs text-slate-600 break-all leading-tight">
+                                                                    {{ correo }}
+                                                                </span>
+                                                            </label>
+                                                        {% empty %}
+                                                            <p class="text-xs text-slate-400 italic py-1">No hay correos disponibles</p>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+
+                                <!-- SECCIÓN 2: RESPUESTA Y ARCHIVOS -->
+                                <input type="hidden" id="fecha_notificacion"
+                                       value="{{ notificacion.fecha|date:'Y-m-d' }}">
+
+                                <div class="bg-white shadow-sm border border-slate-200 rounded-xl p-4 md:p-6 mb-6 relative mt-2">
+
+                                    <div class="flex items-center justify-between mb-6">
+                                        <div class="flex items-center gap-3">
+                                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-700 text-white text-[10px] font-bold">
+                                                2
+                                            </span>
+                                            <h3 class="text-[13px] font-semibold text-slate-800 uppercase tracking-wide">
+                                                Respuesta
+                                            </h3>
+                                        </div>
+                                        <button type="button"
+                                                onclick="confirmarEliminacionRespuesta({{ notificacion.id_notificacion }})"
+                                                class="btn-secundario">
+                                            Borrar respuesta
+                                        </button>
+                                    </div>
+
+                                    <div class="space-y-6">
+
+                                        <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+
+                                            <div class="md:col-span-2 min-w-0">
+                                                <label for="fecha_respuesta"
+                                                    class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Fecha de Respuesta
+                                                </label>
+                                                <input type="date"
+                                                    id="fecha_respuesta"
+                                                    name="fecha_respuesta"
+                                                    value="{{ notificacion.FechaResp|date:'Y-m-d' }}"
+                                                    class="w-full max-w-full px-3 py-2 rounded border border-slate-300
+                                                            focus:ring-1 focus:ring-slate-400 focus:border-slate-200 outline-none
+                                                            text-xs text-slate-700 transition-all bg-white"
+                                                    style="-webkit-appearance: none; appearance: none;">
+                                                <p id="fecha-error"
+                                                class="hidden mt-1 text-[10px] text-red-600 font-semibold">
+                                                    La fecha de respuesta no puede ser anterior a la fecha de notificación
+                                                </p>
+                                            </div>
+
+                                            <div class="md:col-span-4 flex items-end min-w-0">
+                                                <label class="flex items-center cursor-pointer">
+                                                    <input type="checkbox"
+                                                        id="inspeccion_ejecutada"
+                                                        name="inspeccion_ejecutada"
+                                                        {% if notificacion.RespInspEjecutada %}checked{% endif %}
+                                                        class="w-3.5 h-3.5 shrink-0 text-slate-700 rounded border-slate-300 focus:ring-slate-500">
+                                                    <span class="ml-2.5 text-xs font-semibold text-slate-700">Inspección Ejecutada</span>
+                                                </label>
+                                            </div>
+
+                                            <div class="md:col-span-3">
+                                                <label for="revision_respuesta"
+                                                       class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Personal/Empresa Revisión
+                                                </label>
+                                                <textarea id="revision_respuesta" name="revision_respuesta" rows="3"
+                                                          class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-400 focus:border-slate-200 outline-none text-xs text-slate-700 resize-none transition-all bg-white">{{ notificacion.RespRevision|default:'' }}</textarea>
+                                            </div>
+
+                                            <div class="md:col-span-3">
+                                                <label for="controlador_respuesta"
+                                                       class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Controlador
+                                                </label>
+                                                <textarea id="controlador_respuesta" name="controlador_respuesta" rows="3"
+                                                          class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-400 focus:border-slate-200 outline-none text-xs text-slate-700 resize-none transition-all bg-white">{{ notificacion.RespControlador|default:'' }}</textarea>
+                                            </div>
+
+                                            <div class="md:col-span-3">
+                                                <label for="via_respuesta"
+                                                       class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Notificación Contestada
+                                                </label>
+                                                <textarea id="via_respuesta" name="via_respuesta" rows="3"
+                                                          class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-400 focus:border-slate-200 outline-none text-xs text-slate-700 resize-none transition-all bg-white">{{ notificacion.RespVia|default:'' }}</textarea>
+                                            </div>
+
+                                            <div class="md:col-span-3">
+                                                <label for="observacion_respuesta"
+                                                       class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                    Observaciones
+                                                </label>
+                                                <textarea id="observacion_respuesta" name="observacion_respuesta" rows="3"
+                                                          class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-400 focus:border-slate-200 outline-none text-xs text-slate-700 resize-none transition-all bg-white">{{ notificacion.RespObservacion|default:'' }}</textarea>
+                                            </div>
+
+                                        </div>
+
+                                        <!-- Documentos -->
+                                        <div>
+                                            <div class="flex items-center justify-between mb-3">
+                                                <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                                    Documentos
+                                                </h4>
+                                                <label class="btn-secundario">
+                                                    <input type="file" name="nuevos_archivos" id="nuevos_archivos"
+                                                           multiple onchange="updateFileName(this)" class="hidden">
+                                                    <span id="file-label">Subir documento</span>
+                                                </label>
+                                            </div>
+
+                                            <div class="flex flex-wrap gap-2">
+                                                {% for doc in documentos %}
+                                                    <div class="flex items-center bg-white border border-slate-200 rounded py-1 px-2.5 text-xs hover:border-slate-300 transition-all">
+                                                        <i class="far fa-file-alt text-[10px] text-slate-400 mr-2"></i>
+                                                        <span class="text-slate-600 max-w-[120px] truncate"
+                                                              title="{{ doc.nombre_original }}">
+                                                            {{ doc.nombre_original }}
+                                                        </span>
+                                                        <div class="flex ml-2 items-center gap-1.5 border-l border-slate-200 pl-2">
+                                                            <a href="{{ doc.archivo.url }}" target="_blank"
+                                                               class="text-slate-400 hover:text-slate-600 transition-colors" title="Ver">
+                                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                                </svg>
+                                                            </a>
+                                                            <button type="button"
+                                                                    onclick="confirmarEliminacionDocumento({{ doc.id }})"
+                                                                    class="text-slate-400 hover:text-red-500 transition-colors"
+                                                                    title="Eliminar">
+                                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                          d="M6 18L18 6M6 6l12 12"></path>
+                                                                </svg>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                {% empty %}
+                                                    <div id="no-files-msg" class="text-[10px] italic text-slate-400 py-1">
+                                                        No hay documentos adjuntos
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+
+                                <!-- SECCIÓN 3: FICHA -->
+                                <div class="bg-white shadow-sm border border-slate-200 rounded-xl p-4 md:p-6 mb-6 relative">
+
+                                    <div class="mb-6">
+                                        <div class="flex items-center gap-3">
+                                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-700 text-white text-[10px] font-bold">
+                                                3
+                                            </span>
+                                            <h3 class="text-[13px] font-semibold text-slate-800 uppercase tracking-wide">
+                                                Ficha
+                                            </h3>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="max-w-xl">
+                                            <label for="ficha"
+                                                   class="block text-[10px] font-bold text-slate-500 uppercase mb-2 tracking-wider">
+                                                Seleccionar Ficha Técnica
+                                            </label>
+                                            <div class="flex items-center gap-3">
+                                                <div class="relative flex-1">
+                                                    <select id="ficha" name="ficha"
+                                                            class="appearance-none w-full px-3 py-2 rounded border border-slate-300 bg-white focus:border-slate-400 focus:ring-1 focus:ring-slate-400 outline-none text-xs text-slate-700 cursor-pointer transition-all">
+                                                        <option value="" class="text-slate-400">Sin ficha asignada</option>
+                                                        {% for ficha in fichas_disponibles %}
+                                                            <option value="{{ ficha.id }}"
+                                                                    {% if notificacion.id_ficha_id == ficha.id %}selected{% endif %}>
+                                                                {{ ficha.titulo }}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                                {% if notificacion.id_ficha_id %}
+                                                    <a href="{% url 'exportar_ficha_pdf' notificacion.id_ficha_id ccpp.pk 'false' %}"
+                                                       target="_blank"
+                                                       class="btn-secundario shrink-0">
+                                                        Ver Ficha
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            </form>
+
+
+                        {% else %}
+
+                            {% if user.is_superuser %}
+                                <div class="h-full flex items-center justify-center">
+                                    <form method="POST"
+                                          action="{% url 'crear_notificacion' ccpp.id_ccpp %}"
+                                          id="notificationForm">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="anio" value="{{ anio_seleccionado }}">
+                                        <input type="hidden" name="mes" value="{{ mes_seleccionado }}">
+                                        <input type="hidden" name="unidad" value="{{ detalle_inspeccion.id_unidad }}">
+                                        <button type="submit"
+                                                class="flex items-center justify-center px-8 py-3 text-xs font-semibold text-white bg-slate-800 rounded hover:bg-slate-700 transition-colors">
+                                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                                            </svg>
+                                            <span>Notificar</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <div class="h-full flex items-center justify-center p-4 text-center">
+                                    <p class="text-sm text-gray-500 italic">
+                                        Solo los administradores pueden activar una notificación.
+                                    </p>
+                                </div>
+                            {% endif %}
+
+                        {% endif %}
+                    </div><!-- /flex-1 overflow -->
+
+                </div>
+
+            {% else %}
+                <div class="h-full flex items-center justify-center p-8">
+                    <div class="text-center">
+                        <div class="text-slate-300 mb-3">
+                            <i class="fas fa-hand-pointer text-4xl"></i>
+                        </div>
+                        <p class="text-sm text-slate-500">Seleccione una inspección de la lista</p>
+                    </div>
+                </div>
+            {% endif %}
+
+        </div><!-- /panel-detalle -->
+
+    </div><!-- /main content -->
+
+{% endblock %}
+
+
+{% block botones_flotantes %}
+    {% if user.is_superuser and notificacion %}
+        <!-- Botones flotantes: correo + whatsapp -->
+        <div class="fixed bottom-6 right-6 flex flex-col gap-3 z-50">
+
+            <!-- WhatsApp (en desarrollo) -->
+            <button type="button"
+                    id="btn-whatsapp-flotante"
+                    onclick="notificarWhatsappEnDesarrollo()"
+                    class="w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 active:scale-95 text-white shadow-lg flex items-center justify-center transition-all">
+                <i class="fab fa-whatsapp text-xl"></i>
+            </button>
+
+            <!-- Correo -->
+            <button type="button"
+                    onclick="GestorCorreo.abrir('{{ ccpp.id_ccpp }}', '{{ detalle_inspeccion.id_unidad }}', '{{ detalle_inspeccion.inspeccion_id }}'{% if notificacion and notificacion.id_ficha %}, '{{ notificacion.id_ficha.id }}'{% endif %})"
+                    class="w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95
+                           text-white shadow-lg flex items-center justify-center transition-all">
+                <i class="fas fa-envelope text-lg"></i>
+            </button>
+
+        </div>
+    {% endif %}
+{% endblock %}
+
+
+{% block scripts_extra %}
+    {% include "redactar_correo.html" %}
+    <script>
+
+        /* ── WHATSAPP (funcionalidad en desarrollo) ── */
+        function notificarWhatsappEnDesarrollo() {
+            Swal.fire({
+                title: 'Próximamente',
+                text: 'El envío de WhatsApp está en desarrollo.',
+                icon: 'info',
+                width: '300px',
+                confirmButtonText: 'Entendido',
+                customClass: {
+                    popup:         'rounded-sm border border-gray-200 shadow-xl',
+                    title:         'text-sm font-bold text-gray-800 pt-4',
+                    htmlContainer: 'text-xs text-gray-600',
+                    confirmButton: 'bg-slate-700 hover:bg-slate-800 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1',
+                },
+                buttonsStyling: false,
+            });
+        }
+
+        /* ── MOBILE / TABLET TAB SWITCHING (≤ 1024px) ── */
+        function showPanel(panel) {
+            const lista   = document.getElementById('panel-lista');
+            const detalle = document.getElementById('panel-detalle');
+            const tabL    = document.getElementById('tab-lista');
+            const tabD    = document.getElementById('tab-detalle');
+
+            sessionStorage.setItem('activePanel', panel);
+
+            if (panel === 'lista') {
+                lista.classList.remove('hidden-mobile');
+                detalle.classList.remove('active');
+                tabL.classList.add('text-indigo-600', 'border-indigo-500');
+                tabL.classList.remove('text-slate-400', 'border-transparent');
+                tabD.classList.add('text-slate-400', 'border-transparent');
+                tabD.classList.remove('text-indigo-600', 'border-indigo-500');
+            } else {
+                lista.classList.add('hidden-mobile');
+                detalle.classList.add('active');
+                tabD.classList.add('text-indigo-600', 'border-indigo-500');
+                tabD.classList.remove('text-slate-400', 'border-transparent');
+                tabL.classList.add('text-slate-400', 'border-transparent');
+                tabL.classList.remove('text-indigo-600', 'border-indigo-500');
+            }
+        }
+
+        /* ── ROW CLICK: on mobile/tablet, auto-switch to detail panel ── */
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const filas = document.querySelectorAll('.inspeccion-row');
+            filas.forEach(fila => {
+                fila.addEventListener('click', function () {
+                    const key = this.dataset.key;
+                    const urlParams = new URLSearchParams(window.location.search);
+                    urlParams.set('key', key);
+
+                    if (window.innerWidth <= 1024) {
+                        sessionStorage.setItem('openDetailTab', '1');
+                    }
+
+                    window.location.href = '?' + urlParams.toString();
+                });
+            });
+
+            if (window.innerWidth <= 1024) {
+                const navegandoANuevo = sessionStorage.getItem('openDetailTab') === '1';
+
+                if (navegandoANuevo) {
+                    sessionStorage.removeItem('openDetailTab');
+                    sessionStorage.setItem('activePanel', 'detalle');
+                    showPanel('detalle');
+                } else {
+                    const panelGuardado = sessionStorage.getItem('activePanel');
+                    if (panelGuardado === 'detalle') {
+                        showPanel('detalle');
+                    }
+                }
+            }
+
+            /* ── SELECT FILTERS ── */
+            const selectAnio = document.getElementById('anio');
+            const selectMes  = document.getElementById('mes');
+
+            if (selectAnio) {
+                selectAnio.addEventListener('change', function () {
+                    document.getElementById('formFiltros').submit();
+                });
+            }
+            if (selectMes) {
+                selectMes.addEventListener('change', function () {
+                    document.getElementById('formFiltros').submit();
+                });
+            }
+
+            /* ── TABLE SORTING ── */
+            const tableBody = document.querySelector('tbody');
+            if (!tableBody) return;
+
+            const filasOriginales = Array.from(tableBody.querySelectorAll('tr'));
+
+            let columnaActiva = localStorage.getItem('tabla_columna_activa');
+            let ordenActivo   = localStorage.getItem('tabla_orden_activo') === 'true';
+
+            if (columnaActiva !== null) {
+                columnaActiva = parseInt(columnaActiva);
+                aplicarVisualOrden(columnaActiva);
+                ordenarTabla(columnaActiva);
+            }
+
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const colIndex = parseInt(this.dataset.col);
+
+                    if (columnaActiva === colIndex && ordenActivo) {
+                        limpiarFiltro();
+                    } else {
+                        columnaActiva = colIndex;
+                        ordenActivo   = true;
+                        localStorage.setItem('tabla_columna_activa', colIndex);
+                        localStorage.setItem('tabla_orden_activo', 'true');
+                        aplicarVisualOrden(colIndex);
+                        ordenarTabla(colIndex);
+                    }
+                });
+            });
+
+            function aplicarVisualOrden(colIndex) {
+                resetearIconos();
+                const btn = document.querySelector(`.sort-btn[data-col="${colIndex}"]`);
+                if (btn) {
+                    btn.querySelector('i').className = 'fas fa-sort-alpha-down text-blue-600';
+                }
+            }
+
+            function ordenarTabla(colIndex) {
+                const filas = Array.from(tableBody.querySelectorAll('tr'));
+                if (colIndex === 0) return;
+
+                filas.sort((a, b) => {
+                    const celdaA = a.children[colIndex];
+                    const celdaB = b.children[colIndex];
+                    if (!celdaA || !celdaB) return 0;
+                    const aTxt = celdaA.innerText.trim().toLowerCase();
+                    const bTxt = celdaB.innerText.trim().toLowerCase();
+                    return aTxt.localeCompare(bTxt, 'es', { numeric: true });
+                });
+
+                filas.forEach(f => tableBody.appendChild(f));
+            }
+
+            function limpiarFiltro() {
+                localStorage.removeItem('tabla_columna_activa');
+                localStorage.removeItem('tabla_orden_activo');
+                columnaActiva = null;
+                ordenActivo   = false;
+                restaurarTabla();
+                resetearIconos();
+            }
+
+            function restaurarTabla() {
+                filasOriginales.forEach(f => tableBody.appendChild(f));
+            }
+
+            function resetearIconos() {
+                document.querySelectorAll('.sort-btn i').forEach(icon => {
+                    icon.className = 'fas fa-sort text-gray-500';
+                });
+            }
+
+        });
+
+
+        /* ── DOCUMENTOS ── */
+        function updateFileName(input) {
+            const label = document.getElementById('file-label');
+            const files = input.files;
+            if (files.length === 1) {
+                label.innerText = files[0].name;
+                label.classList.replace('text-slate-500', 'text-indigo-600');
+            } else if (files.length > 1) {
+                label.innerText = files.length + ' archivos seleccionados';
+                label.classList.replace('text-slate-500', 'text-indigo-600');
+            } else {
+                label.innerText = 'Adjuntar Archivos';
+                label.classList.replace('text-indigo-600', 'text-slate-500');
+            }
+        }
+
+
+        /* ── CONFIRMACIONES ── */
+        async function confirmarEliminacionRespuesta(notificacionId) {
+            const result = await Swal.fire({
+                title: '¿Eliminar Respuesta?',
+                text: "Esta acción es definitiva.",
+                icon: 'question',
+                width: '300px',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showCancelButton: true,
+                confirmButtonText: 'Si, Eliminar',
+                cancelButtonText: 'No, Cancelar',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup:         'rounded-sm border border-gray-200 shadow-xl',
+                    title:         'text-sm font-bold text-gray-800 pt-4',
+                    htmlContainer: 'text-xs text-gray-600',
+                    confirmButton: 'bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 order-2',
+                    cancelButton:  'bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 order-1 ring-2 ring-slate-300 ring-offset-2',
+                },
+                buttonsStyling: false,
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch(`/notificaciones/eliminar-respuesta/${notificacionId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        throw new Error('Error en la eliminación');
+                    }
+                } catch (error) {
+                    Swal.fire('Error', 'No se pudo eliminar la respuesta.', 'error');
+                }
+            }
+        }
+
+        async function confirmarEliminacionNotificacion(notificacionId) {
+            const result = await Swal.fire({
+                title: '¿Eliminar Notificación?',
+                text: "Esta acción es definitiva.",
+                icon: 'question',
+                width: '300px',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showCancelButton: true,
+                confirmButtonText: 'Si, Eliminar',
+                cancelButtonText: 'No, Cancelar',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup:         'rounded-sm border border-gray-200 shadow-xl',
+                    title:         'text-sm font-bold text-gray-800 pt-4',
+                    htmlContainer: 'text-xs text-gray-600',
+                    confirmButton: 'bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 order-2',
+                    cancelButton:  'bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 order-1 ring-2 ring-slate-300 ring-offset-2',
+                },
+                buttonsStyling: false,
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const formData = new FormData();
+                    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+                    const response = await fetch(`/notificaciones/eliminar-notificacion/${notificacionId}/`, {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        urlParams.delete('key');
+                        window.location.href = '?' + urlParams.toString();
+                    } else {
+                        throw new Error(data.error || 'Error desconocido');
+                    }
+                } catch (error) {
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'No se pudo eliminar: ' + error.message,
+                        icon: 'error',
+                        width: '300px',
+                        customClass: { popup: 'rounded-sm', title: 'text-sm' }
+                    });
+                    console.error(error);
+                }
+            }
+        }
+
+        async function confirmarEliminacionDocumento(documentoId) {
+            const result = await Swal.fire({
+                title: '¿Eliminar Documento?',
+                text: "Esta acción es definitiva.",
+                icon: 'question',
+                width: '300px',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showCancelButton: true,
+                confirmButtonText: 'Si, Eliminar',
+                cancelButtonText: 'No, Cancelar',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup:         'rounded-sm border border-gray-200 shadow-xl',
+                    title:         'text-sm font-bold text-gray-800 pt-4',
+                    htmlContainer: 'text-xs text-gray-600',
+                    confirmButton: 'bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 order-2',
+                    cancelButton:  'bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold py-2 px-4 rounded-sm mx-1 ring-2 ring-slate-300 ring-offset-2 order-1',
+                },
+                buttonsStyling: false,
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch(`/notificaciones/eliminar-documento/${documentoId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        throw new Error('Error en la eliminación');
+                    }
+                } catch (error) {
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'No se pudo eliminar el documento.',
+                        icon: 'error',
+                        confirmButtonText: 'Entendido',
+                        customClass: {
+                            confirmButton: 'bg-slate-600 text-white px-4 py-2 rounded-sm text-xs'
+                        },
+                        buttonsStyling: false
+                    });
+                }
+            }
+        }
+
+    </script>
+{% endblock %}
